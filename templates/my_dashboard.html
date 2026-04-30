@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>My Personal Dashboard - {{ user_id }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .chart-wrapper {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+        
+        .sidebar {
+            display: none !important;
+        }
+        
+        .main-content {
+            margin-left: 0 !important;
+            padding: 40px 8%;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        body {
+            background-color: var(--main-bg);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        .live-pulse {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #00d4aa;
+            border-radius: 50%;
+            margin-right: 5px;
+            box-shadow: 0 0 0 rgba(0, 212, 170, 0.4);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(0, 212, 170, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(0, 212, 170, 0);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 15px !important;
+            }
+            .mobile-header-stack {
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 10px;
+            }
+        }
+        /* 🚨 ULTRA FORCE DARK MODE 🚨 */
+        
+        body.dark-mode {
+            background-color: #0f111a !important;
+            color: #ffffff !important;
+        }
+        
+        body.dark-mode h1,
+        body.dark-mode h2,
+        body.dark-mode h5,
+        body.dark-mode p {
+            color: #ffffff !important;
+        }
+        
+        body.dark-mode .text-muted {
+            color: #a0aec0 !important;
+        }
+        
+        body.dark-mode .text-dark {
+            color: #ffffff !important;
+        }
+        
+        body.dark-mode .dashboard-card {
+            background-color: #1a1c23 !important;
+            border-color: #2d303e !important;
+        }
+        
+        body.dark-mode .table thead th {
+            background-color: #222631 !important;
+            color: #a0aec0 !important;
+            border-bottom: 2px solid #2d303e !important;
+        }
+        
+        body.dark-mode .table td {
+            background-color: #1a1c23 !important;
+            color: #ffffff !important;
+            border-color: #2d303e !important;
+        }
+        
+        body.dark-mode .bg-light,
+        body.dark-mode .table-light {
+            background-color: #222631 !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <script>
+        if (localStorage.getItem('desktime_theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+
+    <div id="loadingScreen">
+        <div class="ld-logo">DeskTime</div>
+        <div class="ld-bar-track">
+            <div class="ld-bar-fill"></div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary border-opacity-25">
+            <h2 style="font-family: 'Playfair Display', serif; font-weight: 900; color: var(--primary); margin: 0;">DeskTime</h2>
+
+            <div class="d-flex gap-3 align-items-center">
+                <a href="/download_agent" class="btn btn-sm btn-premium d-flex align-items-center gap-2 px-3 py-2 rounded-pill shadow-sm" style="background: var(--primary); color: #1a1d29; border: none; font-weight: bold; text-decoration: none;">
+                    <i class="bi bi-download"></i> <span class="d-none d-sm-inline">Get Desktop Agent</span>
+                </a>
+                <a href="/logout" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-2 d-flex align-items-center gap-2">
+                    <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Logout</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-md-end align-items-start mb-5 mobile-header-stack">
+            <div class="w-100">
+                <span class="section-tag" style="background: rgba(59, 130, 246, 0.1); color: var(--accent-blue);">Personal Workspace</span>
+                <h1 style="font-family: 'Playfair Display', serif; font-weight: 900; font-size: clamp(2rem, 5vw, 2.5rem);" class="mb-0">Welcome, {{ user_id }}</h1>
+                <p class="text-muted mt-2">This is your read-only personal productivity dashboard.</p>
+            </div>
+            <div class="text-md-end text-start w-100 mt-3 mt-md-0">
+                <p class="mb-0 fw-bold text-muted small" id="displayDate"></p>
+                <span class="badge bg-active text-primary px-3 py-2 rounded-pill border border-success border-opacity-25 mt-2 d-inline-block">
+                    <span class="live-pulse"></span> Live Tracking
+                </span>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-5">
+            <div class="col-12 col-md-4">
+                <div class="dashboard-card stat-card shadow-sm border-0 p-3 h-100">
+                    <div class="stat-icon icon-time mb-2"><i class="bi bi-clock-history fs-4"></i></div>
+                    <div>
+                        <p class="stat-label small mb-1 text-muted">Tracked Today</p>
+                        <p class="stat-value fs-4" id="stat-total-time">{{ total_time }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="dashboard-card stat-card shadow-sm border-0 p-3 h-100">
+                    <div class="stat-icon icon-prod mb-2"><i class="bi bi-lightning-charge fs-4"></i></div>
+                    <div>
+                        <p class="stat-label small mb-1 text-muted">Efficiency Score</p>
+                        <p class="stat-value text-success fs-4" id="stat-efficiency">{{ active_pct }}%</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="dashboard-card stat-card shadow-sm border-0 p-3 h-100">
+                    <div class="stat-icon icon-idle mb-2"><i class="bi bi-cup-hot fs-4"></i></div>
+                    <div>
+                        <p class="stat-label small mb-1 text-muted">Idle Time</p>
+                        <p class="stat-value text-danger fs-4" id="stat-idle-time">{{ idle_time }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+                <div class="dashboard-card h-100 shadow-sm border-0 p-3 p-md-4">
+                    <h5 class="fw-bold mb-4" style="font-family: 'Playfair Display', serif;">Hourly Activity Timeline (Minutes)</h5>
+                    <div class="chart-wrapper"><canvas id="timelineChart"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="dashboard-card text-center h-100 shadow-sm border-0 p-3 p-md-4">
+                    <h5 class="fw-bold mb-4" style="font-family: 'Playfair Display', serif;">My Productivity</h5>
+                    <div class="chart-wrapper"><canvas id="productivityChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-card shadow-sm border-0 mb-5 p-3 p-md-4">
+            <h5 class="fw-bold mb-4" style="font-family: 'Playfair Display', serif;">Recent Activity</h5>
+            <div class="table-responsive">
+                <table class="table table-custom align-middle text-nowrap mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="py-3">Time</th>
+                            <th class="py-3">Status</th>
+                            <th class="py-3">Application Name</th>
+                        </tr>
+                    </thead>
+                    <tbody id="live-log-body">
+                        {% if recent_logs %} {% for log in recent_logs %}
+                        <tr>
+                            <td class="text-muted fw-bold"><i class="bi bi-clock-fill me-2 text-primary opacity-75"></i>{{ log.time }}</td>
+                            <td>
+                                <span class="badge rounded-pill px-3 py-2 {{ 'bg-success' if log.status.lower() == 'active' else 'bg-secondary' }}">{{ log.status.upper() }}</span>
+                            </td>
+                            <td><span class="fw-bold">{{ log.app_name }}</span></td>
+                        </tr>
+                        {% endfor %} {% else %}
+                        <tr>
+                            <td colspan="3" class="text-center py-5 text-muted">No activity captured yet.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="jsData" data-labels='{{ chart_labels | tojson }}' data-prod-arr='{{ chart_prod | tojson }}' data-unprod-arr='{{ chart_unprod | tojson }}' data-neutral-arr='{{ chart_neutral | tojson }}' data-prod='{{ prod_count }}' data-unprod='{{ unprod_count }}'
+        data-neutral='{{ neutral_count }}' style="display:none;"></div>
+
+    <script>
+        let timelineChartInstance, productivityChartInstance;
+        let isDarkMode = localStorage.getItem('desktime_theme') === 'dark';
+        let chartTextColor = isDarkMode ? '#e2e8f0' : '#64748b';
+        let gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)';
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loadingScreen') ? .classList.add('hide');
+            }, 500);
+            initCharts();
+            setInterval(fetchMyLiveStats, 10000);
+            setInterval(syncThemeAndCharts, 3000); // Check theme changes periodically
+        });
+
+        document.getElementById('displayDate').innerText = new Date().toLocaleDateString('en-US', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+        });
+
+        function initCharts() {
+            const ds = document.getElementById('jsData').dataset;
+            const labels = JSON.parse(ds.labels),
+                prodArr = JSON.parse(ds.prodArr),
+                unprodArr = JSON.parse(ds.unprodArr),
+                neutralArr = JSON.parse(ds.neutralArr);
+            const prodData = [parseInt(ds.prod), parseInt(ds.unprod), parseInt(ds.neutral)];
+            const finalProdData = prodData.reduce((a, b) => a + b, 0) > 0 ? prodData : [0, 0, 1];
+
+            Chart.defaults.color = chartTextColor;
+            Chart.defaults.font.family = "'Outfit', sans-serif";
+
+            timelineChartInstance = new Chart(document.getElementById('timelineChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Productive (min)',
+                        data: prodArr,
+                        backgroundColor: '#00d4aa'
+                    }, {
+                        label: 'Unproductive (min)',
+                        data: unprodArr,
+                        backgroundColor: '#ff6b6b'
+                    }, {
+                        label: 'Neutral/Idle (min)',
+                        data: neutralArr,
+                        backgroundColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            ticks: {
+                                color: chartTextColor
+                            },
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: {
+                                color: chartTextColor
+                            },
+                            grid: {
+                                color: gridColor
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: chartTextColor
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    }
+                }
+            });
+
+            productivityChartInstance = new Chart(document.getElementById('productivityChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Productive', 'Unproductive', 'Neutral'],
+                    datasets: [{
+                        data: finalProdData,
+                        backgroundColor: ['#00d4aa', '#ff6b6b', '#3b82f6'],
+                        borderWidth: isDarkMode ? 2 : 0,
+                        borderColor: isDarkMode ? '#1a1c23' : '#ffffff',
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                color: chartTextColor
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function fetchMyLiveStats() {
+            fetch(`/api/dashboard_stats?user_id={{ user_id }}&t=` + new Date().getTime(), {
+                cache: 'no-store'
+            }).then(r => r.json()).then(data => {
+                document.getElementById('stat-total-time').innerText = data.total_time;
+                document.getElementById('stat-efficiency').innerText = data.active_pct + '%';
+                document.getElementById('stat-idle-time').innerText = data.idle_time;
+                if (productivityChartInstance) {
+                    productivityChartInstance.data.datasets[0].data = [data.prod_count, data.unprod_count, data.neutral_count];
+                    productivityChartInstance.update();
+                }
+                if (timelineChartInstance) {
+                    timelineChartInstance.data.labels = data.chart_labels;
+                    timelineChartInstance.data.datasets[0].data = data.chart_prod;
+                    timelineChartInstance.data.datasets[1].data = data.chart_unprod;
+                    timelineChartInstance.data.datasets[2].data = data.chart_neutral;
+                    timelineChartInstance.update();
+                }
+            }).catch(e => console.error(e));
+        }
+
+        function syncThemeAndCharts() {
+            fetch('/api/get_config').then(r => r.json()).then(data => {
+                localStorage.setItem('desktime_theme', data.theme);
+
+                if (data.theme === 'dark') {
+                    document.body.classList.add('dark-mode');
+                    isDarkMode = true;
+                    chartTextColor = '#e2e8f0';
+                    gridColor = 'rgba(255, 255, 255, 0.1)';
+                } else {
+                    document.body.classList.remove('dark-mode');
+                    isDarkMode = false;
+                    chartTextColor = '#64748b';
+                    gridColor = 'rgba(0, 0, 0, 0.05)';
+                }
+
+                Chart.defaults.color = chartTextColor;
+
+                if (timelineChartInstance) {
+                    timelineChartInstance.options.scales.x.ticks.color = chartTextColor;
+                    timelineChartInstance.options.scales.y.ticks.color = chartTextColor;
+                    timelineChartInstance.options.scales.y.grid.color = gridColor;
+                    timelineChartInstance.options.plugins.legend.labels.color = chartTextColor;
+                    timelineChartInstance.update();
+                }
+                if (productivityChartInstance) {
+                    productivityChartInstance.options.plugins.legend.labels.color = chartTextColor;
+                    productivityChartInstance.data.datasets[0].borderWidth = isDarkMode ? 2 : 0;
+                    productivityChartInstance.data.datasets[0].borderColor = isDarkMode ? '#1a1c23' : '#ffffff';
+                    productivityChartInstance.update();
+                }
+            }).catch(err => console.error("Theme Sync Error:", err));
+        }
+    </script>
+</body>
+
+</html>

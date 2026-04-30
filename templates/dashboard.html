@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DeskTime - Executive Dashboard</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .chart-wrapper {
+            position: relative;
+            height: 280px; 
+            width: 100%;
+        }
+        .live-pulse {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #00d4aa;
+            border-radius: 50%;
+            margin-right: 5px;
+            box-shadow: 0 0 0 rgba(0, 212, 170, 0.4);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 212, 170, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 212, 170, 0); }
+        }
+        .btn-delete { color: #ff6b6b; transition: 0.3s; }
+        .btn-delete:hover { color: #fa5252; transform: scale(1.2); }
+        
+        .project-pill {
+            background-color: var(--input-card-bg, #f1f5f9);
+            color: var(--text-muted, #475569);
+            font-size: 0.75rem; padding: 4px 8px; border-radius: 4px;
+            font-weight: 600; border: 1px solid var(--border-color, #cbd5e1);
+        }
+
+        /* 🚨 ULTRA FORCE DARK MODE FOR DASHBOARD 🚨 */
+        body.dark-mode h1, body.dark-mode h5, body.dark-mode span, body.dark-mode p { color: #ffffff !important; }
+        body.dark-mode .text-muted { color: #a0aec0 !important; }
+        body.dark-mode .dashboard-card, body.dark-mode .stat-card {
+            background-color: #1a1c23 !important;
+            border-color: #2d303e !important;
+        }
+        body.dark-mode .table thead th { background-color: #222631 !important; color: #a0aec0 !important; border-bottom: 2px solid #2d303e !important; }
+        body.dark-mode .table td { background-color: #1a1c23 !important; color: #ffffff !important; border-color: #2d303e !important; }
+        body.dark-mode .bg-light, body.dark-mode .table-light { background-color: #222631 !important; }
+    </style>
+</head>
+<body>
+
+    <script>
+        if (localStorage.getItem('desktime_theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+
+    <div id="loadingScreen">
+        <div class="ld-logo">DeskTime</div>
+        <div class="ld-bar-track"><div class="ld-bar-fill"></div></div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="sidebar" id="sidebar">
+        <a href="/" class="logo">DeskTime</a>
+        
+        {% if session.get('role') == 'employee' %}
+            <a href="/my-dashboard/{{ session['user_id'] }}"><i class="bi bi-person-badge"></i> My Space</a>
+            <div class="mt-4 mb-2 px-3 text-uppercase small fw-bold" style="color: #00d4aa; letter-spacing: 1px;">Resources</div>
+            <a href="#" onclick="alert('Agent downloading...')"><i class="bi bi-download"></i> Download Agent</a>
+        {% endif %}
+
+        {% if session.get('role') in ['admin', 'hr', 'manager'] %}
+            <a href="/" class="active"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+            
+            {% if session.get('role') in ['admin', 'hr'] %}
+                <a href="/approvals"><i class="bi bi-person-check-fill"></i> Approvals</a>
+            {% endif %}
+            
+            <a href="/employees"><i class="bi bi-people-fill"></i> Team Directory</a>
+            <a href="/reports"><i class="bi bi-file-earmark-bar-graph-fill"></i> Reports</a>
+            <a href="/timesheets"><i class="bi bi-calendar-check-fill"></i> Timesheets</a>
+        {% endif %}
+
+        {% if session.get('role') in ['admin', 'manager'] %}
+            <div class="mt-4 mb-2 px-3 text-uppercase small fw-bold" style="color: #00d4aa; letter-spacing: 1px;">Management</div>
+            <a href="/projects"><i class="bi bi-folder-fill"></i> Projects</a>
+        {% endif %}
+
+        {% if session.get('role') == 'admin' %}
+            <a href="/categories"><i class="bi bi-tags-fill"></i> Categories</a>
+            <a href="/settings"><i class="bi bi-gear-fill"></i> System Settings</a>
+        {% endif %}
+        
+        <div style="position: absolute; bottom: 30px; width: 100%; padding: 0 25px;">
+            <a href="/logout" class="text-danger" style="padding: 10px 15px; border-radius: 10px; background: rgba(255,107,107,0.1); display: flex; justify-content: center; text-decoration: none; transition: 0.3s;">
+                <i class="bi bi-box-arrow-left me-2"></i> Secure Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="d-flex d-md-none justify-content-between align-items-center mb-4 p-3 shadow" style="background-color: var(--dark-bg); border-radius: 16px;">
+            <div class="mobile-logo" style="font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 900; color: var(--primary); letter-spacing: -1px; margin: 0; padding-left: 10px;">
+                DeskTime
+            </div>
+            <button class="btn border-0 p-1" id="openSidebar" style="color: #ffffff; background: transparent; transition: 0.3s;">
+                <i class="bi bi-list" style="font-size: 32px;"></i>
+            </button>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-end mb-4 mobile-header-stack">
+            <div class="w-100">
+                <span class="section-tag d-block mb-1 text-muted fw-bold small">Workforce Insights</span>
+                <h1 style="font-family: 'Playfair Display', serif; font-weight: 900;" class="mb-0">Team Overview</h1>
+            </div>
+            <div class="text-end d-flex gap-3 align-items-center flex-wrap">
+                <div class="text-start text-md-end w-100">
+                    <p class="mb-0 fw-bold text-muted small" id="displayDate"></p>
+                    <span class="badge bg-active text-primary px-3 py-2 rounded-pill border border-success border-opacity-25 mt-2 d-inline-block">
+                        <span class="live-pulse"></span> System: Live Sync
+                    </span>
+                </div>
+                {% if session.get('role') == 'admin' %}
+                <form action="/clear_all_logs" method="POST" onsubmit="return confirm('Are you sure you want to delete all data?');" class="mt-2 mt-md-0">
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-4 py-2">Clear All Logs</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card stat-card shadow-sm p-3 rounded h-100">
+                    <div class="stat-icon icon-time mb-2"><i class="bi bi-clock-history fs-4"></i></div>
+                    <div>
+                        <p class="stat-label mb-1 small text-muted">Tracked Today</p>
+                        <p class="stat-value fs-5 fw-bold mb-0" id="stat-total-time">{{ total_time }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card stat-card shadow-sm p-3 rounded h-100">
+                    <div class="stat-icon icon-prod mb-2"><i class="bi bi-lightning-charge fs-4"></i></div>
+                    <div>
+                        <p class="stat-label mb-1 small text-muted">Efficiency</p>
+                        <p class="stat-value text-success fs-5 fw-bold mb-0" id="stat-efficiency">{{ active_pct }}%</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card stat-card shadow-sm p-3 rounded h-100">
+                    <div class="stat-icon icon-idle mb-2"><i class="bi bi-cup-hot fs-4"></i></div>
+                    <div>
+                        <p class="stat-label mb-1 small text-muted">Idle Time</p>
+                        <p class="stat-value text-danger fs-5 fw-bold mb-0" id="stat-idle-time">{{ idle_time }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card stat-card shadow-sm p-3 rounded h-100">
+                    <div class="stat-icon icon-user mb-2"><i class="bi bi-person-check fs-4"></i></div>
+                    <div>
+                        <p class="stat-label mb-1 small text-muted">Active Users</p>
+                        <p class="stat-value text-primary fs-5 fw-bold mb-0" id="stat-active-users">{{ active_users }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+                <div class="dashboard-card h-100 shadow-sm p-3 rounded">
+                    <h5 class="fw-bold mb-4" style="font-family: 'Playfair Display', serif;">Hourly Activity Timeline (Minutes)</h5>
+                    <div class="chart-wrapper">
+                        <canvas id="timelineBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="dashboard-card text-center h-100 shadow-sm p-3 rounded">
+                    <h5 class="fw-bold mb-4" style="font-family: 'Playfair Display', serif;">Productivity Breakdown</h5>
+                    <div class="chart-wrapper">
+                        <canvas id="productivityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-card shadow-sm p-3 rounded mb-5">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center align-items-start mb-4 gap-3">
+                <h5 class="fw-bold mb-0" style="font-family: 'Playfair Display', serif;">Real-Time Process Stream</h5>
+                <a href="/reports" class="btn btn-primary btn-sm rounded-pill py-2 px-4 text-center" style="max-width: 200px; background: #00d4aa; color: #1a1d29; border: none; font-weight: bold;">View Detailed Logs</a>
+            </div>
+            <div class="table-responsive" style="border-radius: 8px;">
+                <table class="table table-custom align-middle text-nowrap table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="py-3">Time</th>
+                            <th class="py-3">Employee</th>
+                            <th class="py-3">Status</th>
+                            <th class="py-3">Project</th>
+                            <th class="py-3">Activity Level</th>
+                            <th class="py-3">Application Name</th>
+                            {% if session.get('role') in ['admin', 'manager'] %}
+                            <th class="py-3 text-center">Action</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody id="live-log-body">
+                        {% if recent_logs %}
+                            {% for log in recent_logs %}
+                            <tr>
+                                <td class="text-muted fw-bold"><i class="bi bi-clock-fill me-2 text-primary opacity-75"></i>{{ log.time }}</td>
+                                <td><span class="fw-bold text-primary">{{ log.user_id }}</span></td>
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-2 {{ 'bg-success' if log.status|lower == 'active' else 'bg-secondary' }}">
+                                        {{ log.status|upper }}
+                                    </span>
+                                </td>
+                                <td><span class="project-pill">{{ log.project_name | default('General', true) }}</span></td>
+                                <td>
+                                    {% if log.status|lower == 'idle' %}
+                                        <span class="text-muted small">0%</span>
+                                    {% else %}
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="width: 60px; height: 6px; background-color: var(--input-bg, #e9ecef);">
+                                             <div class="progress-bar bg-success" role="progressbar" style="width: {{ log.activity_pct or 0 }}%;"></div>
+                                            </div>
+                                            <span class="small fw-bold">{{ log.activity_pct | default(0) }}%</span>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td><span class="fw-bold">{{ log.app_name }}</span></td>
+                                {% if session.get('role') in ['admin', 'manager'] %}
+                                <td class="text-center">
+                                    <form action="{{ url_for('delete_log', log_id=log.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this log?');">
+                                        <button type="submit" class="btn btn-link btn-delete p-0"><i class="bi bi-x-circle fs-5"></i></button>
+                                    </form>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">No activity captured yet.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="jsData" 
+         data-labels='{{ chart_labels | tojson }}' 
+         data-prod-arr='{{ chart_prod | tojson }}' 
+         data-unprod-arr='{{ chart_unprod | tojson }}' 
+         data-neutral-arr='{{ chart_neutral | tojson }}' 
+         data-prod='{{ prod_count }}' 
+         data-unprod='{{ unprod_count }}' 
+         data-neutral='{{ neutral_count }}' 
+         style="display:none;">
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // --- MOBILE SIDEBAR LOGIC ---
+        const sidebar = document.getElementById('sidebar');
+        const openBtn = document.getElementById('openSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        function toggleMenu() {
+            sidebar.classList.toggle('show');
+            overlay.classList.toggle('show');
+        }
+
+        if(openBtn) openBtn.addEventListener('click', toggleMenu);
+        if(overlay) overlay.addEventListener('click', toggleMenu);
+
+        // --- MASTER THEME & CHART LOGIC ---
+        let timelineBarChartInstance, productivityChartInstance;
+        let isDarkMode = localStorage.getItem('desktime_theme') === 'dark';
+        let chartTextColor = isDarkMode ? '#e2e8f0' : '#64748b';
+        let gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)';
+
+        function syncThemeAndCharts() {
+            fetch('/api/get_config').then(r => r.json()).then(data => {
+                localStorage.setItem('desktime_theme', data.theme);
+                
+                if(data.theme === 'dark') {
+                    document.body.classList.add('dark-mode');
+                    isDarkMode = true;
+                    chartTextColor = '#e2e8f0'; 
+                    gridColor = 'rgba(255, 255, 255, 0.1)'; 
+                } else {
+                    document.body.classList.remove('dark-mode');
+                    isDarkMode = false;
+                    chartTextColor = '#64748b';
+                    gridColor = 'rgba(0, 0, 0, 0.05)';
+                }
+                
+                Chart.defaults.color = chartTextColor;
+                Chart.defaults.font.family = "'Outfit', sans-serif";
+                
+                // Redraw charts if theme changed
+                if (timelineBarChartInstance) {
+                    timelineBarChartInstance.options.scales.x.ticks.color = chartTextColor;
+                    timelineBarChartInstance.options.scales.y.ticks.color = chartTextColor;
+                    timelineBarChartInstance.options.scales.y.grid.color = gridColor;
+                    timelineBarChartInstance.options.plugins.legend.labels.color = chartTextColor;
+                    timelineBarChartInstance.update();
+                } else {
+                    initCharts(); // Initialize for the first time
+                }
+
+                if(productivityChartInstance) {
+                    productivityChartInstance.options.plugins.legend.labels.color = chartTextColor;
+                    productivityChartInstance.data.datasets[0].borderWidth = isDarkMode ? 2 : 0;
+                    productivityChartInstance.data.datasets[0].borderColor = isDarkMode ? '#1a1c23' : '#ffffff';
+                    productivityChartInstance.update();
+                }
+
+            }).catch(err => {
+                console.error("Theme Sync Error:", err);
+                if (!timelineBarChartInstance) initCharts(); 
+            });
+        }
+
+        window.addEventListener('load', () => {
+            setTimeout(() => { document.getElementById('loadingScreen')?.classList.add('hide'); }, 1000);
+            document.getElementById('displayDate').innerText = new Date().toLocaleDateString('en-US', { day:'numeric', month:'short', year:'numeric' });
+            
+            syncThemeAndCharts();
+            setInterval(fetchLiveStats, 10000); 
+            setInterval(syncThemeAndCharts, 3000); 
+        });
+
+        function initCharts() {
+            const ds = document.getElementById('jsData').dataset;
+            const labels = JSON.parse(ds.labels);
+            const prodArr = JSON.parse(ds.prodArr);
+            const unprodArr = JSON.parse(ds.unprodArr);
+            const neutralArr = JSON.parse(ds.neutralArr);
+            
+            const prodData = [parseInt(ds.prod), parseInt(ds.unprod), parseInt(ds.neutral)];
+            const totalProd = prodData.reduce((a, b) => a + b, 0);
+            const finalProdData = totalProd > 0 ? prodData : [0, 0, 1];
+
+            const ctx1 = document.getElementById('timelineBarChart').getContext('2d');
+            timelineBarChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Productive (min)', data: prodArr, backgroundColor: '#00d4aa' },
+                        { label: 'Unproductive (min)', data: unprodArr, backgroundColor: '#ff6b6b' },
+                        { label: 'Neutral/Idle (min)', data: neutralArr, backgroundColor: '#3b82f6' }
+                    ]
+                },
+                options: {
+                    indexAxis: 'x', 
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, ticks: { color: chartTextColor }, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true, ticks: { color: chartTextColor }, grid: { color: gridColor } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: chartTextColor, boxWidth: 12 } },
+                        tooltip: { mode: 'index', intersect: false }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('productivityChart').getContext('2d');
+            productivityChartInstance = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Productive', 'Unproductive', 'Neutral'],
+                    datasets: [{ 
+                        data: finalProdData, 
+                        backgroundColor: ['#00d4aa', '#ff6b6b', '#3b82f6'],
+                        borderWidth: isDarkMode ? 2 : 0,
+                        borderColor: isDarkMode ? '#1a1c23' : '#ffffff',
+                        hoverOffset: 8
+                    }]
+                },
+                options: { 
+                    responsive: true, maintainAspectRatio: false, cutout: '75%', 
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20, color: chartTextColor } }
+                    } 
+                }
+            });
+        }
+
+        // Live stats fetch function
+        function fetchLiveStats() {
+            fetch('/api/dashboard_stats?t=' + new Date().getTime(), { cache: 'no-store' })
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('stat-total-time').innerText = data.total_time;
+                    document.getElementById('stat-efficiency').innerText = data.active_pct + '%';
+                    document.getElementById('stat-idle-time').innerText = data.idle_time;
+                    document.getElementById('stat-active-users').innerText = data.active_users;
+
+                    if (productivityChartInstance) {
+                        productivityChartInstance.data.datasets[0].data = [data.prod_count, data.unprod_count, data.neutral_count];
+                        productivityChartInstance.update();
+                    }
+
+                    if(timelineBarChartInstance) {
+                        timelineBarChartInstance.data.labels = data.chart_labels;
+                        timelineBarChartInstance.data.datasets[0].data = data.chart_prod;
+                        timelineBarChartInstance.data.datasets[1].data = data.chart_unprod;
+                        timelineBarChartInstance.data.datasets[2].data = data.chart_neutral;
+                        timelineBarChartInstance.update();
+                    }
+
+                    const tbody = document.getElementById('live-log-body');
+                    if (data.recent_logs && data.recent_logs.length > 0) {
+                        tbody.innerHTML = ''; 
+                        data.recent_logs.forEach(log => {
+                            const statusClass = log.status.toLowerCase() === 'active' ? 'bg-success' : 'bg-secondary';
+                            let activityHtml = '';
+                            if (log.status.toLowerCase() === 'idle') {
+                                activityHtml = '<span class="text-muted small">0%</span>';
+                            } else {
+                                activityHtml = `
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1" style="width: 60px; height: 6px; background-color: var(--input-bg, #e9ecef);">
+                                            <div class="progress-bar bg-success" role="progressbar" style="width: ${log.activity_pct || 0}%;"></div>
+                                        </div>
+                                        <span class="small fw-bold">${log.activity_pct || 0}%</span>
+                                    </div>
+                                `;
+                            }
+
+                            // Only add Delete button if admin/manager
+                            let actionBtn = '';
+                            {% if session.get('role') in ['admin', 'manager'] %}
+                            actionBtn = `
+                                <td class="text-center">
+                                    <form action="/delete_log/${log.id}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this log?');">
+                                        <button type="submit" class="btn btn-link btn-delete p-0"><i class="bi bi-x-circle fs-5"></i></button>
+                                    </form>
+                                </td>
+                            `;
+                            {% endif %}
+
+                            // NAYA: Updated JS logic to render Employee Name in live refresh
+                            const tr = `
+                                <tr>
+                                    <td class="text-muted fw-bold"><i class="bi bi-clock-fill me-2 text-primary opacity-75"></i>${log.time}</td>
+                                    <td><span class="fw-bold text-primary">${log.user_id}</span></td>
+                                    <td><span class="badge rounded-pill px-3 py-2 ${statusClass}">${log.status.toUpperCase()}</span></td>
+                                    <td><span class="project-pill">${log.project_name || 'General'}</span></td>
+                                    <td>${activityHtml}</td>
+                                    <td><span class="fw-bold">${log.app_name}</span></td>
+                                    ${actionBtn}
+                                </tr>
+                            `;
+                            tbody.insertAdjacentHTML('beforeend', tr);
+                        });
+                    }
+                })
+                .catch(err => console.error("Live sync failed: ", err));
+        }
+    </script>
+</body>
+</html>

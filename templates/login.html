@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DeskTime - Portal Access</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        /* Light/Dark dynamic background */
+        
+        body {
+            background: var(--main-bg, linear-gradient(135deg, #f8fafc 0%, #e0f2fe 50%, #fce7f3 100%));
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding: 20px;
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-main, #1a1c23);
+        }
+        /* Floating background gradients */
+        
+        body::before {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(0, 212, 170, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            top: -200px;
+            right: -100px;
+            pointer-events: none;
+        }
+        
+        body::after {
+            content: '';
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            bottom: -150px;
+            left: -100px;
+            pointer-events: none;
+        }
+        /* Main Login Card */
+        
+        .login-card {
+            background: var(--card-bg, rgba(255, 255, 255, 0.95));
+            backdrop-filter: blur(10px);
+            padding: 3.5rem 3rem;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color, rgba(255, 255, 255, 0.4));
+            position: relative;
+            z-index: 10;
+        }
+        
+        .login-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.8rem;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 0.2rem;
+            background: linear-gradient(135deg, var(--primary, #00d4aa) 0%, var(--accent-purple, #8b5cf6) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* Input Fields */
+        
+        .form-control-custom {
+            border-radius: 12px;
+            padding: 14px 18px;
+            border: 2px solid var(--border-color, #edf2f7);
+            background: var(--input-bg, #f8fafc);
+            color: var(--text-main, #1a1c23);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .form-control-custom:focus {
+            border-color: var(--primary, #00d4aa);
+            box-shadow: 0 0 0 4px rgba(0, 212, 170, 0.1);
+            background: var(--input-bg, white);
+            outline: none;
+        }
+        
+        .form-control-custom::placeholder {
+            color: var(--text-muted, #94a3b8);
+        }
+        /* Submit Button */
+        
+        .btn-login {
+            background: linear-gradient(135deg, var(--primary, #00d4aa) 0%, var(--primary-dark, #00b892) 100%);
+            border: none;
+            color: #fff;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-login:hover {
+            box-shadow: 0 8px 25px rgba(0, 212, 170, 0.3);
+            transform: translateY(-2px);
+            color: #fff;
+        }
+        /* Signup Link styling */
+        
+        .signup-link-wrapper {
+            margin-top: 1.5rem;
+            text-align: center;
+            font-size: 0.95rem;
+            color: var(--text-muted, #64748b);
+        }
+        
+        .signup-link-wrapper a {
+            color: var(--primary, #00d4aa);
+            font-weight: 700;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        
+        .signup-link-wrapper a:hover {
+            text-decoration: underline;
+            color: var(--primary-dark, #00b892);
+        }
+        /* Mobile Fix */
+        
+        @media (max-width: 576px) {
+            .login-card {
+                padding: 2.5rem 1.5rem;
+            }
+        }
+        /* 🚨 ULTRA FORCE DARK MODE FOR LOGIN 🚨 */
+        
+        body.dark-mode {
+            background: #0f111a !important;
+            color: #ffffff !important;
+        }
+        
+        body.dark-mode::before,
+        body.dark-mode::after {
+            opacity: 0.05;
+        }
+        
+        body.dark-mode .login-card {
+            background: #1a1c23 !important;
+            border-color: #2d303e !important;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+        
+        body.dark-mode .form-label {
+            color: #a0aec0 !important;
+        }
+        
+        body.dark-mode .form-control-custom {
+            background: #2d3748 !important;
+            border-color: #4a5568 !important;
+            color: #ffffff !important;
+        }
+        
+        body.dark-mode .form-control-custom:focus {
+            border-color: #00d4aa !important;
+        }
+        
+        body.dark-mode .text-muted {
+            color: #a0aec0 !important;
+        }
+        
+        body.dark-mode .border-top {
+            border-color: #2d303e !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <script>
+        if (localStorage.getItem('desktime_theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+
+    <div class="login-card">
+        <div class="text-center mb-5">
+            <div class="login-logo">DeskTime</div>
+            <p class="text-muted fw-bold" style="letter-spacing: 2px; font-size: 0.8rem; text-transform: uppercase;">Workspace Portal</p>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger d-flex align-items-center mb-4" style="border-radius: 12px; font-size: 0.9rem; font-weight: 600; background: rgba(255,107,107,0.15); color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3);">
+            <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+            <div>{{ error }}</div>
+        </div>
+        {% endif %}
+
+        <form method="POST" action="/login">
+            <div class="mb-4">
+                <label class="form-label fw-bold">Employee ID / Username</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-0 position-absolute" style="z-index: 5; margin-top: 12px; margin-left: 5px;">
+                        <i class="bi bi-person text-muted"></i>
+                    </span>
+                    <input type="text" name="username" class="form-control form-control-custom ps-5" placeholder="e.g., nisarg" required>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-0 position-absolute" style="z-index: 5; margin-top: 12px; margin-left: 5px;">
+                        <i class="bi bi-lock text-muted"></i>
+                    </span>
+                    <input type="password" name="password" class="form-control form-control-custom ps-5" placeholder="••••••••" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-login w-100 py-3 rounded-pill fw-bold mt-2" style="font-size: 1.1rem;">
+                Secure Login <i class="bi bi-arrow-right-circle-fill ms-2 fs-5"></i>
+            </button>
+        </form>
+
+        <div class="signup-link-wrapper">
+            <span>New to the team?</span> <a href="/signup">Create an Account</a>
+        </div>
+
+        <div class="text-center mt-4 pt-3 border-top">
+            <p class="small text-muted mb-0"><i class="bi bi-shield-check text-success me-1"></i> End-to-End Encrypted Session</p>
+        </div>
+    </div>
+
+    <script>
+        fetch('/api/get_config').then(r => r.json()).then(data => {
+            localStorage.setItem('desktime_theme', data.theme);
+            if (data.theme === 'dark') {
+                document.body.classList.add('dark-mode');
+            } else {
+                document.body.classList.remove('dark-mode');
+            }
+        }).catch(e => console.log('Theme check skipped on login'));
+    </script>
+</body>
+
+</html>

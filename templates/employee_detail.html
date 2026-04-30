@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Employee Insights - {{ user_id }}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .detail-header-card {
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #2a2d3e 100%);
+            border-radius: 24px;
+            padding: 3rem;
+            color: white;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .detail-header-card::after {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(0, 212, 170, 0.1) 0%, transparent 70%);
+            top: -150px;
+            right: -50px;
+        }
+        
+        .app-pill {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            padding: 2px 10px;
+            border-radius: 6px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.85rem;
+        }
+        
+        .screenshot-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 0, 0, 0.03);
+            transition: var(--transition);
+            position: relative;
+        }
+        
+        .screenshot-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 212, 170, 0.15) !important;
+            border-color: var(--primary);
+        }
+        
+        .side-scroll-container {
+            height: 75vh;
+            overflow-y: auto;
+            padding-right: 12px;
+        }
+        
+        .side-scroll-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .side-scroll-container::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 170, 0.2);
+            border-radius: 10px;
+        }
+        
+        .btn-delete-ss {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #ff6b6b;
+            border: none;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+        
+        .btn-delete-ss:hover {
+            background: #ff6b6b;
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .ss-checkbox {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 22px;
+            height: 22px;
+            z-index: 15;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+        
+        .custom-toggle-wrapper .form-switch {
+            padding-left: 0;
+            margin-bottom: 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .custom-toggle-wrapper .form-check-input {
+            margin-left: 0 !important;
+            float: none !important;
+            width: 2.8em;
+            height: 1.4em;
+            cursor: pointer;
+            margin-top: 0;
+        }
+        
+        .custom-toggle-wrapper .form-check-input:checked {
+            background-color: #00d4aa;
+            border-color: #00d4aa;
+        }
+        /* PERFECT TABLE FIT CSS */
+        
+        .log-table {
+            table-layout: fixed;
+            width: 100%;
+        }
+        
+        .log-table th {
+            padding: 12px 8px !important;
+            font-size: 0.75rem;
+        }
+        
+        .log-table td {
+            padding: 14px 8px !important;
+        }
+        
+        .log-table th:first-child,
+        .log-table td:first-child {
+            padding-left: 20px !important;
+        }
+        
+        .log-table th:last-child,
+        .log-table td:last-child {
+            padding-right: 20px !important;
+        }
+        
+        @media (max-width: 768px) {
+            .detail-header-card {
+                padding: 1.5rem;
+                text-align: center;
+            }
+            .detail-header-card::after {
+                display: none;
+            }
+        }
+        /* 🚨 ULTRA FORCE DARK MODE OVERRIDES 🚨 */
+        
+        body.dark-mode h1,
+        body.dark-mode h2,
+        body.dark-mode h4,
+        body.dark-mode h5,
+        body.dark-mode p {
+            color: #ffffff !important;
+        }
+        
+        body.dark-mode .text-muted {
+            color: #a0aec0 !important;
+        }
+        
+        body.dark-mode .dashboard-card {
+            background-color: #1a1c23 !important;
+            border-color: #2d303e !important;
+        }
+        
+        body.dark-mode .table thead th {
+            background-color: #222631 !important;
+            color: #a0aec0 !important;
+            border-bottom: 2px solid #2d303e !important;
+        }
+        
+        body.dark-mode .table td {
+            background-color: #1a1c23 !important;
+            color: #ffffff !important;
+            border-color: #2d303e !important;
+        }
+        
+        body.dark-mode .bg-light,
+        body.dark-mode .table-light {
+            background-color: #222631 !important;
+            color: #ffffff !important;
+        }
+        
+        body.dark-mode .screenshot-card {
+            background-color: #222631 !important;
+            border-color: #2d303e !important;
+        }
+        
+        body.dark-mode .screenshot-card .card-body {
+            background-color: #1a1c23 !important;
+            border-top-color: #2d303e !important;
+        }
+        
+        body.dark-mode .custom-toggle-wrapper {
+            background-color: #222631 !important;
+            border-color: #2d303e !important;
+        }
+        
+        body.dark-mode .breadcrumb-item.active {
+            color: #00d4aa !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <script>
+        if (localStorage.getItem('desktime_theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+
+    <div id="loadingScreen">
+        <div class="ld-logo">DeskTime</div>
+        <div class="ld-bar-track">
+            <div class="ld-bar-fill"></div>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="sidebar" id="sidebar">
+        <a href="/" class="logo">DeskTime</a> {% if session.get('role') == 'employee' %}
+        <a href="/my-dashboard/{{ session['user_id'] }}" class="active"><i class="bi bi-person-badge"></i> My Space</a>
+        <div class="mt-4 mb-2 px-3 text-uppercase small fw-bold" style="color: #00d4aa; letter-spacing: 1px;">Resources</div>
+        <a href="#" onclick="alert('Agent downloading...')"><i class="bi bi-download"></i> Download Agent</a> {% endif %} {% if session.get('role') in ['admin', 'hr', 'manager'] %}
+        <a href="/"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a> {% if session.get('role') in ['admin', 'hr'] %}
+        <a href="/approvals"><i class="bi bi-person-check-fill"></i> Approvals</a> {% endif %}
+
+        <a href="/employees" class="active"><i class="bi bi-people-fill"></i> Team Directory</a>
+        <a href="/reports"><i class="bi bi-file-earmark-bar-graph-fill"></i> Reports</a>
+        <a href="/timesheets"><i class="bi bi-calendar-check-fill"></i> Timesheets</a> {% endif %} {% if session.get('role') in ['admin', 'manager'] %}
+        <div class="mt-4 mb-2 px-3 text-uppercase small fw-bold" style="color: #00d4aa; letter-spacing: 1px;">Management</div>
+        <a href="/projects"><i class="bi bi-folder-fill"></i> Projects</a> {% endif %} {% if session.get('role') == 'admin' %}
+        <a href="/categories"><i class="bi bi-tags-fill"></i> Categories</a>
+        <a href="/settings"><i class="bi bi-gear-fill"></i> System Settings</a> {% endif %}
+
+        <div style="position: absolute; bottom: 30px; width: 100%; padding: 0 25px;">
+            <a href="/logout" class="text-danger" style="padding: 10px 15px; border-radius: 10px; background: rgba(255,107,107,0.1); display: flex; justify-content: center; text-decoration: none; transition: 0.3s;">
+                <i class="bi bi-box-arrow-left me-2"></i> Secure Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="d-flex d-md-none justify-content-between align-items-center mb-4 p-3 shadow" style="background-color: var(--dark-bg); border-radius: 16px;">
+            <div class="mobile-logo" style="font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 900; color: var(--primary); letter-spacing: -1px; margin: 0; padding-left: 10px;">DeskTime</div>
+            <button class="btn border-0 p-1" id="openSidebar" style="color: #ffffff; background: transparent;"><i class="bi bi-list" style="font-size: 32px;"></i></button>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <nav aria-label="breadcrumb" class="w-100 w-md-auto mb-2 mb-md-0">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="/employees" class="text-decoration-none text-muted">Team</a></li>
+                    <li class="breadcrumb-item active fw-bold" aria-current="page" style="color: var(--text-main);">{{ user_id }}</li>
+                </ol>
+            </nav>
+
+            {% if session.get('role') in ['admin', 'hr', 'manager'] %}
+            <a href="/employees" class="btn-premium py-2 px-4" style="border: 1px solid var(--border-color); color: var(--text-main); background: var(--card-bg);">
+                <i class="bi bi-arrow-left me-2"></i> Back to Team
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="detail-header-card shadow-lg">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <span class="section-tag" style="background: rgba(255,255,255,0.1); color: var(--primary);">Employee Profile</span>
+                    <h1 class="display-4 fw-bold mt-2 mb-1" style="font-family: 'Playfair Display', serif;">{{ user_id }}</h1>
+                </div>
+                <div class="col-md-4 text-md-end mt-4 mt-md-0">
+                    <div class="d-inline-block text-center me-4">
+                        <h2 class="fw-bold mb-0 text-primary" style="color: var(--primary) !important;">{{ active_pct }}%</h2>
+                        <span class="small opacity-50 text-white">Efficiency</span>
+                    </div>
+                    <div class="d-inline-block text-center">
+                        <h2 class="fw-bold mb-0 text-white">{{ total_time }}</h2>
+                        <span class="small opacity-50 text-white">Total Tracked</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="dashboard-card h-100 p-3 shadow-sm rounded">
+
+                    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom" style="border-color: rgba(0,0,0,0.05) !important;">
+                        <div class="d-flex align-items-center me-2">
+                            <span class="icon-teal d-inline-flex align-items-center justify-content-center me-2" style="width: 35px; height: 35px; border-radius: 8px; font-size: 16px;">
+                                <i class="bi bi-camera-fill"></i>
+                            </span>
+                            <h4 class="fw-bold mb-0" style="font-family: 'Playfair Display', serif;">Screen Captures</h4>
+                        </div>
+
+                        {% if session.get('role') == 'admin' %}
+                        <div class="custom-toggle-wrapper d-flex align-items-center gap-2 bg-light px-3 py-2 rounded-pill border" style="width: fit-content;">
+                            <label class="small fw-bold text-muted mb-0" for="userSS_toggle" style="white-space: nowrap;">CAPTURE</label>
+                            <div class="form-check form-switch m-0 p-0">
+                                <input class="form-check-input" type="checkbox" id="userSS_toggle" onchange="toggleUserSS('{{ user_id }}', this.checked)" {% if ss_enabled %}checked{% endif %}>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if session.get('role') in ['admin', 'manager'] %}
+                    <div class="d-flex gap-2 mb-3">
+                        <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="toggleSelectAll()">Select All</button>
+                        <button class="btn btn-sm btn-danger rounded-pill" onclick="bulkDelete()"><i class="bi bi-trash3-fill"></i> Delete Selected</button>
+                    </div>
+                    {% endif %}
+
+                    <div class="side-scroll-container">
+                        <div class="row g-3">
+                            {% if screenshots %} {% for img in screenshots %}
+                            <div class="col-6">
+                                <div class="card screenshot-card rounded-4 overflow-hidden border-0">
+                                    {% if session.get('role') in ['admin', 'manager'] %}
+                                    <input type="checkbox" class="form-check-input ss-checkbox" value="{{ img }}">
+
+                                    <form action="{{ url_for('delete_screenshot', filename=img) }}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this screenshot?');">
+                                        <button type="submit" class="btn-delete-ss" title="Delete from Storage">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                    </form>
+                                    {% endif %}
+
+                                    <img src="{{ url_for('static', filename='uploads/' + img) }}" class="card-img-top" alt="Screenshot" style="height: 120px; object-fit: cover; cursor: zoom-in;" onclick="window.open(this.src, '_blank')">
+                                    <div class="card-body py-1 px-2 text-center border-top bg-light">
+                                        <small class="text-muted small" style="font-size: 0.7rem; font-weight: 600;">
+                                                <i class="bi bi-clock me-1 text-primary"></i>
+                                                {{ img.split('_')[2] | replace('.png', '') | replace('-', ':') if '_' in img else 'Recent' }}
+                                            </small>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %} {% else %}
+                            <div class="col-12 text-center py-5 text-muted">
+                                <i class="bi bi-image-alt d-block mb-2 fs-2 opacity-50"></i>
+                                <p class="small">No captures yet</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="dashboard-card h-100 p-3 shadow-sm rounded">
+                    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom" style="border-color: rgba(0,0,0,0.05) !important;">
+                        <h4 class="fw-bold mb-0" style="font-family: 'Playfair Display', serif;">Activity Logs</h4>
+                        <span class="text-muted small">Efficiency: {{ active_pct }}%</span>
+                    </div>
+
+                    <div class="side-scroll-container">
+                        <div class="table-responsive" style="overflow-x: hidden;">
+                            <table class="table table-custom log-table align-middle">
+                                <thead class="sticky-top table-light">
+                                    <tr>
+                                        <th style="width: 20%;">Timestamp</th>
+                                        <th style="width: 14%;">Status</th>
+                                        <th style="width: 20%;">Activity</th>
+                                        <th style="width: 28%;">Active Window</th>
+                                        <th class="text-center" style="width: 18%;">Flag</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if user_logs %} {% for log in user_logs %}
+                                    <tr>
+                                        <td class="fw-500 text-muted small text-truncate">
+                                            <i class="bi bi-clock me-1"></i>{{ log.time }}
+                                        </td>
+
+                                        <td>
+                                            <span class="badge-pill {{ 'bg-active' if log.status.lower() == 'active' else 'bg-idle' }}" style="font-size: 0.65rem; padding: 4px 8px;">
+                                                    {{ log.status.upper() }}
+                                                </span>
+                                        </td>
+
+                                        <td>
+                                            {% if log.status.lower() == 'idle' %}
+                                            <span class="text-muted small fw-bold">0%</span> {% else %}
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="progress" style="width: 40px; height: 5px;">
+                                                    <div class="progress-bar bg-info" role="progressbar" style="width: {{ log.activity_pct or 0 }}%;"></div>
+                                                </div>
+                                                <span class="small fw-bold text-muted">{{ log.activity_pct or 0 }}%</span>
+                                            </div>
+                                            {% endif %}
+                                        </td>
+
+                                        <td class="text-truncate">
+                                            <span class="app-pill d-inline-block text-truncate w-100" title="{{ log.app_name }}" style="max-width: 100%;">{{ log.app_name }}</span>
+                                        </td>
+
+                                        <td class="text-center">
+                                            {% set p_status = log.productivity_status | default('neutral', true) | string %}
+                                            <span class="prod-badge prod-{{ p_status|lower }}" style="padding: 5px 0; width: 100%; max-width: 85px; text-align: center; display: inline-block; font-size: 0.65rem;">
+                                                    {{ p_status|upper }}
+                                                </span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %} {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center py-5 text-muted small">No activity logs found.</td>
+                                    </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const sidebar = document.getElementById('sidebar'),
+            openBtn = document.getElementById('openSidebar'),
+            overlay = document.getElementById('sidebarOverlay');
+
+        function toggleMenu() {
+            sidebar.classList.toggle('show');
+            overlay.classList.toggle('show');
+        }
+        if (openBtn) openBtn.addEventListener('click', toggleMenu);
+        if (overlay) overlay.addEventListener('click', toggleMenu);
+
+        // Cleaned up Theme Sync Logic (No duplicates!)
+        function syncTheme() {
+            fetch('/api/get_config').then(r => r.json()).then(data => {
+                localStorage.setItem('desktime_theme', data.theme);
+                if (data.theme === 'dark') {
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+            }).catch(err => console.error("Theme Sync Error:", err));
+        }
+
+        window.addEventListener('load', () => {
+            syncTheme();
+            setInterval(syncTheme, 3000);
+            setTimeout(() => {
+                document.getElementById('loadingScreen') ? .classList.add('hide');
+            }, 1000);
+        });
+
+        // Settings API toggles
+        function toggleUserSS(username, isEnabled) {
+            fetch(`/api/toggle_screenshots/${username}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    enabled: isEnabled
+                })
+            }).then(res => {
+                if (res.ok) console.log("Capture status updated for " + username);
+            }).catch(err => console.error("Update failed", err));
+        }
+
+        function toggleSelectAll() {
+            const checkboxes = document.querySelectorAll('.ss-checkbox');
+            const allChecked = Array.from(checkboxes).every(c => c.checked);
+            checkboxes.forEach(c => c.checked = !allChecked);
+        }
+
+        function bulkDelete() {
+            const checkedBoxes = document.querySelectorAll('.ss-checkbox:checked');
+            if (checkedBoxes.length === 0) {
+                alert('Please select some screenshots first!');
+                return;
+            }
+
+            if (confirm(`Are you sure you want to delete these ${checkedBoxes.length} screenshots?`)) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = "{{ url_for('delete_multiple_screenshots') }}";
+
+                checkedBoxes.forEach(box => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'screenshots';
+                    input.value = box.value;
+                    form.appendChild(input);
+                });
+
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+    </script>
+</body>
+
+</html>

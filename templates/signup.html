@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeskTime - Request Access</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Playfair+Display:wght@900&display=swap');
+
+        body { 
+            background-color: #0f111a; 
+            font-family: 'Outfit', sans-serif; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            height: 100vh; 
+            margin: 0; 
+            overflow: hidden;
+        }
+
+        /* Background Decorations */
+        body::before { content: ''; position: absolute; width: 400px; height: 400px; background: radial-gradient(circle, rgba(0,212,170,0.1) 0%, transparent 70%); top: -100px; left: -100px; z-index: -1; }
+        body::after { content: ''; position: absolute; width: 400px; height: 400px; background: radial-gradient(circle, rgba(139,92,246,0.05) 0%, transparent 70%); bottom: -100px; right: -100px; z-index: -1; }
+
+        .auth-card { 
+            background: #1a1c23; 
+            padding: 45px 40px; 
+            border-radius: 28px; 
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4); 
+            width: 100%; 
+            max-width: 450px; 
+            border: 1px solid #2d303e; 
+        }
+
+        .login-logo { 
+            font-family: 'Playfair Display', serif; 
+            font-size: 2.8rem; 
+            font-weight: 900; 
+            color: #00d4aa; 
+            text-align: center; 
+            margin-bottom: 5px;
+            letter-spacing: -1px;
+        }
+
+        .form-label { color: #a0aec0 !important; font-size: 0.85rem; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .form-control, .form-select { 
+            background: #2d3748 !important; 
+            border: 2px solid #2d303e !important; 
+            color: #ffffff !important; 
+            padding: 12px 15px; 
+            border-radius: 12px; 
+            transition: 0.3s;
+        }
+        
+        /* 🚨 FIX: Isse wo 'vvvvv' wale multiple arrows band ho jayenge */
+        .form-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23a0aec0' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+            background-repeat: no-repeat !important;
+            background-position: right 0.75rem center !important;
+            background-size: 16px 12px !important;
+        }
+
+        .form-control:focus, .form-select:focus { 
+            border-color: #00d4aa !important; 
+            box-shadow: 0 0 0 4px rgba(0, 212, 170, 0.1) !important; 
+            outline: none;
+        }
+
+        .form-select option { background-color: #1a1c23; color: #ffffff; }
+
+        .btn-primary { 
+            background: linear-gradient(135deg, #00d4aa 0%, #00b892 100%); 
+            border: none; 
+            padding: 14px; 
+            border-radius: 12px; 
+            font-weight: 800; 
+            color: #1a1d29; 
+            width: 100%; 
+            margin-top: 15px; 
+            transition: 0.3s; 
+            text-transform: uppercase;
+        }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0, 212, 170, 0.2); }
+
+        .alert { border-radius: 15px; border: none; font-weight: 600; }
+        .alert-success-custom { background: rgba(0, 212, 170, 0.1); color: #00d4aa; }
+        .alert-error-custom { background: rgba(255, 107, 107, 0.1); color: #ff6b6b; }
+    </style>
+</head>
+<body>
+    <div class="auth-card">
+        <div class="login-logo">DeskTime</div>
+        <h6 class="text-center mb-4" style="color: #ffffff; opacity: 0.8;">Create New Account</h6>
+        
+        {% if error %}
+            {% if success %}
+                <div class="alert alert-success-custom py-4 text-center mb-4">
+                    <i class="bi bi-shield-lock-fill d-block display-4 mb-3"></i>
+                    <h5 class="fw-bold">Request Sent!</h5>
+                    <p class="small mb-3">{{ error }}</p>
+                    <a href="/login" class="btn btn-outline-light btn-sm rounded-pill px-4">Back to Login</a>
+                </div>
+            {% else %}
+                <div class="alert alert-error-custom py-2 text-center mb-4">
+                    <i class="bi bi-exclamation-circle-fill me-1"></i> {{ error }}
+                </div>
+            {% endif %}
+        {% endif %}
+
+        {% if not success %}
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label">Username / ID</label>
+                <input type="text" name="username" class="form-control" required placeholder="e.g., nisarg_01">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" required placeholder="••••••••">
+            </div>
+            <div class="mb-4">
+                <label class="form-label">Select Role</label>
+                <select name="role" class="form-select" required>
+                    <option value="employee" selected>Employee</option>
+                    <option value="hr">HR Specialist</option>
+                    <option value="manager">Project Manager</option>
+                    <option value="admin">System Admin</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Request Approval</button>
+        </form>
+        {% endif %}
+
+        <p class="text-center mt-4 mb-0" style="color: #a0aec0; font-size: 0.9rem;">
+            Already have an account? <a href="/login" style="color: #00d4aa; text-decoration: none; font-weight: bold;">Sign In</a>
+        </p>
+    </div>
+</body>
+</html>

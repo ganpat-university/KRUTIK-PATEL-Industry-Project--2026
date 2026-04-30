@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DeskTime - {{ project.name }} Progress</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .progress-massive { height: 20px; background-color: #f1f5f9; border-radius: 20px; overflow: hidden; box-shadow: inset 0 2px 5px rgba(0,0,0,0.05); }
+        .progress-bar-massive { background: linear-gradient(90deg, #00d4aa, #3b82f6); transition: width 1.5s cubic-bezier(0.1, 0, 0.1, 1); border-radius: 20px; }
+        
+        .avatar-sm { width: 35px; height: 35px; background: rgba(59, 130, 246, 0.1); color: #3b82f6; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1rem; }
+        
+        .chart-wrapper { position: relative; height: 300px; width: 100%; display: flex; align-items: center; justify-content: center;}
+
+        /* 🚨 CONDITIONAL DARK MODE ONLY (NO FORCED DARK) 🚨 */
+        body.dark-mode {
+            background-color: #0f111a !important;
+            color: #ffffff !important;
+        }
+        body.dark-mode .dashboard-card {
+            background-color: #16181f !important;
+            border-color: #2d303e !important;
+        }
+        body.dark-mode .text-muted { color: #8f9bba !important; }
+        body.dark-mode .text-dark { color: #ffffff !important; }
+        body.dark-mode .table-light {
+            background-color: #222631 !important;
+            color: #e2e8f0 !important;
+        }
+        body.dark-mode .progress-massive { 
+            background-color: #2d3748 !important; 
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3) !important; 
+        }
+        body.dark-mode .badge { background-color: rgba(0, 212, 170, 0.15) !important; color: #00d4aa !important; }
+        body.dark-mode .btn-outline-secondary { color: #e2e8f0; border-color: #4b5563; }
+        body.dark-mode .btn-outline-secondary:hover { background-color: #2d303e; }
+        
+        .section-tag { background: rgba(0, 212, 170, 0.1); color: #00d4aa; font-size: 0.75rem; padding: 4px 12px; border-radius: 50px; }
+    </style>
+</head>
+<body>
+
+    <!-- 🚨 DARK MODE ONLY WHEN USER ENABLES IT 🚨 -->
+    <script>
+        // Initial fast check from localStorage (instant load)
+        if (localStorage.getItem('desktime_theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+
+    <div id="loadingScreen"><div class="ld-logo">DeskTime</div><div class="ld-bar-track"><div class="ld-bar-fill"></div></div></div>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="sidebar" id="sidebar">
+        <a href="/" class="logo">DeskTime</a>
+        
+        {% if session.get('role') in ['admin', 'hr', 'manager'] %}
+            <a href="/"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+            {% if session.get('role') in ['admin', 'hr'] %}
+                <a href="/approvals"><i class="bi bi-person-check-fill"></i> Approvals</a>
+            {% endif %}
+            <a href="/employees"><i class="bi bi-people-fill"></i> Team Directory</a>
+            <a href="/reports"><i class="bi bi-file-earmark-bar-graph-fill"></i> Reports</a>
+            <a href="/timesheets"><i class="bi bi-calendar-check-fill"></i> Timesheets</a>
+        {% endif %}
+
+        {% if session.get('role') in ['admin', 'manager'] %}
+            <div class="mt-4 mb-2 px-3 text-uppercase small fw-bold" style="color: #00d4aa; letter-spacing: 1px;">Management</div>
+            <a href="/projects" class="active"><i class="bi bi-folder-fill"></i> Projects</a>
+        {% endif %}
+
+        {% if session.get('role') == 'admin' %}
+            <a href="/categories"><i class="bi bi-tags-fill"></i> Categories</a>
+            <a href="/settings"><i class="bi bi-gear-fill"></i> System Settings</a>
+        {% endif %}
+        
+        <div style="position: absolute; bottom: 30px; width: 100%; padding: 0 25px;">
+            <a href="/logout" class="text-danger" style="padding: 10px 15px; border-radius: 10px; background: rgba(255,107,107,0.1); display: flex; justify-content: center; text-decoration: none; transition: 0.3s;">
+                <i class="bi bi-box-arrow-left me-2"></i> Secure Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="d-flex d-md-none justify-content-between align-items-center mb-4 p-3 shadow" style="background-color: var(--dark-bg); border-radius: 16px;">
+            <div class="mobile-logo" style="font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 900; color: var(--primary); letter-spacing: -1px; margin: 0; padding-left: 10px;">DeskTime</div>
+            <button class="btn border-0 p-1" id="openSidebar" style="color: #ffffff; background: transparent;"><i class="bi bi-list" style="font-size: 32px;"></i></button>
+        </div>
+
+        <div class="mb-4">
+            <a href="/projects" class="btn btn-sm btn-outline-secondary rounded-pill mb-3 px-3"><i class="bi bi-arrow-left me-1"></i> Back to Projects</a>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <span class="section-tag d-block mb-1 text-muted fw-bold small">Project Overview</span>
+                    <h1 style="font-family: 'Playfair Display', serif; font-weight: 900;" class="mb-0 text-primary">{{ project.name }}</h1>
+                </div>
+                <div class="text-md-end text-start">
+                    <span class="badge bg-active px-3 py-2 rounded-pill border border-success border-opacity-25" style="font-size: 0.85rem;">
+                        <i class="bi bi-person-badge me-1"></i> Leader: {{ project.leader_id if project.leader_id else 'Unassigned' }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-card shadow-sm p-4 mb-4 rounded">
+            <div class="d-flex justify-content-between align-items-end mb-2">
+                <h5 class="fw-bold mb-0">Completion Status</h5>
+                <h3 class="fw-900 text-primary mb-0">{{ progress_pct }}%</h3>
+            </div>
+            <div class="progress-massive mt-3 mb-2">
+                <div class="progress-bar-massive" role="progressbar" style="width: 0%;" data-width="{{ progress_pct }}%"></div>
+            </div>
+            <p class="text-muted small fw-bold mb-0 text-end">
+                Based on Estimated Hours
+            </p>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="dashboard-card shadow-sm p-4 rounded d-flex align-items-center">
+                    <div class="stat-icon icon-teal me-3"><i class="bi bi-clock-history"></i></div>
+                    <div>
+                        <p class="text-muted small fw-bold mb-1 text-uppercase">Logged Time</p>
+                        <h4 class="fw-bold mb-0">{{ total_hours }} <span class="fs-6 text-muted">Hrs</span></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="dashboard-card shadow-sm p-4 rounded d-flex align-items-center">
+                    <div class="stat-icon icon-purple me-3"><i class="bi bi-bullseye"></i></div>
+                    <div>
+                        <p class="text-muted small fw-bold mb-1 text-uppercase">Estimated Time</p>
+                        <h4 class="fw-bold mb-0">{{ project.estimated_hours if project.estimated_hours > 0 else 'N/A' }} <span class="fs-6 text-muted">Hrs</span></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="dashboard-card shadow-sm p-4 rounded d-flex align-items-center">
+                    <div class="stat-icon icon-blue me-3"><i class="bi bi-people-fill"></i></div>
+                    <div>
+                        <p class="text-muted small fw-bold mb-1 text-uppercase">Team Size</p>
+                        <h4 class="fw-bold mb-0">{{ team_data|length }} <span class="fs-6 text-muted">Members</span></h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="dashboard-card shadow-sm p-4 h-100 rounded">
+                    <h5 class="fw-bold mb-4 border-bottom pb-2">Team Contribution</h5>
+                    <div class="table-responsive">
+                        <table class="table table-custom align-middle text-nowrap mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="py-3">Employee</th>
+                                    <th class="py-3">Hours Dedicated</th>
+                                    <th class="py-3">Productivity Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if team_data %}
+                                    {% for member in team_data %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-3">
+                                                <div class="avatar-sm">{{ member.user[0] | upper }}</div>
+                                                <span class="fw-bold text-dark">{{ member.user }}</span>
+                                            </div>
+                                        </td>
+                                        <td><span class="fw-bold text-muted">{{ member.hours }} hrs</span></td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="progress flex-grow-1" style="max-width: 80px; height: 6px; background-color: var(--border-color);">
+                                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ member.productivity }}%"></div>
+                                                </div>
+                                                <span class="small fw-bold text-muted">{{ member.productivity }}%</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="3" class="text-center py-5 text-muted">No activity logged on this project yet.</td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="dashboard-card shadow-sm p-4 h-100 rounded d-flex flex-column">
+                    <h5 class="fw-bold mb-4 border-bottom pb-2 text-center">Hours Distribution</h5>
+                    <div class="chart-wrapper flex-grow-1">
+                        {% if team_data|length > 0 %}
+                            <canvas id="contributionChart"></canvas>
+                        {% else %}
+                            <div class="text-muted text-center w-100 mt-5 pt-4">
+                                <i class="bi bi-pie-chart fs-1 opacity-25 d-block mb-2"></i>
+                                <span class="small">Awaiting Data</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="chartData" 
+         data-labels='{{ team_data | map(attribute="user") | list | tojson }}' 
+         data-hours='{{ team_data | map(attribute="hours") | list | tojson }}' 
+         style="display:none;"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const openBtn = document.getElementById('openSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        
+        function toggleMenu() { sidebar.classList.toggle('show'); overlay.classList.toggle('show'); }
+        if(openBtn) openBtn.addEventListener('click', toggleMenu);
+        if(overlay) overlay.addEventListener('click', toggleMenu);
+
+        // Progress Bar Animation
+        window.addEventListener('load', () => {
+            setTimeout(() => { document.getElementById('loadingScreen')?.classList.add('hide'); }, 500);
+            
+            document.querySelectorAll('.progress-bar-massive').forEach(bar => {
+                const width = bar.getAttribute('data-width');
+                setTimeout(() => { bar.style.width = width; }, 600);
+            });
+
+            initChart();
+        });
+
+        let donutChart;
+        function initChart() {
+            const dataEl = document.getElementById('chartData');
+            if(!dataEl.dataset.labels || dataEl.dataset.labels === '[]') return;
+
+            const labels = JSON.parse(dataEl.dataset.labels);
+            const data = JSON.parse(dataEl.dataset.hours);
+            const isDark = document.body.classList.contains('dark-mode');
+            const textColor = isDark ? '#e2e8f0' : '#64748b';
+            const borderColor = isDark ? '#1a1c23' : '#ffffff';
+
+            Chart.defaults.font.family = "'Outfit', sans-serif";
+            
+            const bgColors = ['#00d4aa', '#8b5cf6', '#3b82f6', '#f59e0b', '#ff6b6b', '#10b981'];
+
+            donutChart = new Chart(document.getElementById('contributionChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: bgColors.slice(0, data.length),
+                        borderWidth: 2,
+                        borderColor: borderColor,
+                        hoverOffset: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, padding: 15 } }
+                    }
+                }
+            });
+        }
+
+        // 🚨 MASTER THEME SYNC (ONLY WHEN USER CHANGES IN SETTINGS) 🚨
+        function syncTheme() {
+            fetch('/api/get_config').then(r => r.json()).then(data => {
+                localStorage.setItem('desktime_theme', data.theme);
+                const shouldBeDark = data.theme === 'dark';
+                
+                if(shouldBeDark) {
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+
+                // Live chart color update
+                if(donutChart) {
+                    const newTextColor = shouldBeDark ? '#e2e8f0' : '#64748b';
+                    const newBorder = shouldBeDark ? '#1a1c23' : '#ffffff';
+                    donutChart.options.plugins.legend.labels.color = newTextColor;
+                    donutChart.data.datasets[0].borderColor = newBorder;
+                    donutChart.update();
+                }
+            }).catch(err => console.error("Theme Sync Error:", err));
+        }
+        
+        // Run once + every 5 seconds (so when user toggles in Settings, it instantly reflects)
+        syncTheme();
+        setInterval(syncTheme, 5000);
+    </script>
+</body>
+</html>

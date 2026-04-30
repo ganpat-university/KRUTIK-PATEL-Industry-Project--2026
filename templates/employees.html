@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DeskTime - Team Insights</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        /* 🚨 NEXT-GEN INTERACTIVE TREE UI 🚨 */
+        
+        .org-tree-wrapper {
+            padding: 10px;
+        }
+        
+        .org-node {
+            position: relative;
+            margin-top: 12px;
+            animation: slideIn 0.4s ease-out forwards;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        /* The Main Floating Card */
+        
+        .org-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 14px 20px;
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            flex-wrap: wrap;
+            gap: 15px;
+            cursor: pointer;
+            /* 🔥 ADDED FROM ORIGINAL DRILL-DOWN */
+        }
+        
+        .org-card:hover {
+            transform: scale(1.01) translateX(5px);
+            border-color: rgba(0, 212, 170, 0.4);
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 8px 25px rgba(0, 212, 170, 0.15);
+        }
+        /* The Connecting "Quantum Thread" — updated with original teal accents */
+        
+        .org-children {
+            padding-left: 40px;
+            margin-left: 30px;
+            border-left: 2px dashed rgba(0, 212, 170, 0.2);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            position: relative;
+            max-height: 0;
+            /* Default: Hidden — FROM ORIGINAL DRILL-DOWN */
+            opacity: 0;
+        }
+        /* The smooth curve connecting parent thread to child card */
+        
+        .org-node::before {
+            content: '';
+            position: absolute;
+            left: -40px;
+            top: 36px;
+            width: 40px;
+            height: 2px;
+            border-bottom: 2px dashed rgba(0, 212, 170, 0.2);
+            border-left: 2px dashed rgba(0, 212, 170, 0.2);
+            border-bottom-left-radius: 12px;
+            z-index: 1;
+        }
+        /* Glow effect on hover over the row */
+        
+        .org-node:hover>.org-children,
+        .org-node:hover::before {
+            border-color: rgba(0, 212, 170, 0.6);
+        }
+        /* Hide connector for absolute top level */
+        
+        .top-level>.org-node::before {
+            display: none;
+        }
+        /* Card Elements */
+        
+        .employee-avatar {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, rgba(0, 212, 170, 0.2), rgba(139, 92, 246, 0.2));
+            color: var(--primary);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            box-shadow: inset 0 0 0 1px rgba(0, 212, 170, 0.3);
+        }
+        
+        .data-chip {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 6px 14px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+        
+        .data-chip i {
+            color: #00d4aa;
+            font-size: 1rem;
+        }
+        
+        .progress-mini {
+            width: 80px;
+            height: 6px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-bar-premium {
+            background: linear-gradient(90deg, #00d4aa, #3b82f6);
+            height: 100%;
+            border-radius: 10px;
+        }
+        
+        .role-badge {
+            text-transform: uppercase;
+            font-size: 0.65rem;
+            letter-spacing: 1px;
+            font-weight: 900;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        /* Buttons */
+        
+        .btn-insights {
+            background: rgba(0, 212, 170, 0.1);
+            color: #00d4aa;
+            border: none;
+            font-weight: 800;
+            font-size: 0.85rem;
+            padding: 8px 16px;
+            border-radius: 10px;
+            transition: 0.3s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn-insights:hover {
+            background: #00d4aa;
+            color: #1a1c23;
+            box-shadow: 0 4px 15px rgba(0, 212, 170, 0.4);
+        }
+        
+        .btn-remove {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            border: none;
+            border-radius: 10px;
+            transition: 0.3s;
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn-remove:hover {
+            background-color: #ff6b6b;
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+        
+        .pulse-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00d4aa;
+            margin-right: 5px;
+            box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.4);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 6px rgba(0, 212, 170, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(0, 212, 170, 0);
+            }
+        }
+        /* Switches */
+        
+        .form-switch .form-check-input {
+            width: 2.5em;
+            height: 1.25em;
+            cursor: pointer;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .form-switch .form-check-input:checked {
+            background-color: #00d4aa;
+            border-color: #00d4aa;
+        }
+        /* Responsive flex adjustments */
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 250px;
+        }
+        
+        .stats-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        .action-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+        }
+        /* 🚨 DRILL-DOWN ANIMATION & UI (MERGED FROM ORIGINAL) 🚨 */
+        /* Active/Expanded State */
+        
+        .expanded-card {
+            border-color: #00d4aa !important;
+            background: rgba(0, 212, 170, 0.05) !important;
+        }
+        
+        .show-children {
+            max-height: 5000px !important;
+            opacity: 1 !important;
+            margin-top: 10px;
+        }
+        /* Icon Rotation */
+        
+        .drill-icon {
+            transition: transform 0.3s ease;
+            color: #8f9bba;
+        }
+        
+        .expanded-card .drill-icon {
+            transform: rotate(180deg);
+            color: #00d4aa;
+        }
+        /* 🚨 ULTRA FORCE DARK MODE 🚨 */
+        
+        body {
+            background-color: #0f111a;
+            color: #ffffff;
+        }
+        
+        .text-muted {
+            color: #8f9bba !important;
+        }
+        
+        .dashboard-card {
+            background-color: #16181f !important;
+            border: 1px solid #2d303e !important;
+        }
+    </style>
+</head>
+
+<body class="dark-mode">
+    <div id="loadingScreen">
+        <div class="ld-logo">DeskTime</div>
+        <div class="ld-bar-track">
+            <div class="ld-bar-fill"></div>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="sidebar" id="sidebar">
+        <a href="/" class="logo">DeskTime</a> {% if session.get('role') == 'employee' %}
+        <a href="/my-dashboard/{{ session['user_id'] }}"><i class="bi bi-person-badge"></i> My Space</a>
+        <div class="mt-4 mb-2 px-3 text-uppercase small fw-bold" style="color: #00d4aa; letter-spacing: 1px;">Resources</div>
+        <a href="/download_agent"><i class="bi bi-download"></i> Download Agent</a> {% endif %} {% if session.get('role') in ['admin', 'hr', 'manager'] %}
+        <a href="/"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a> {% if session.get('role') in ['admin', 'hr'] %}
+        <a href="/approvals"><i class="bi bi-person-check-fill"></i> Approvals</a> {% endif %}
+        <a href="/employees" class="active"><i class="bi bi-people-fill"></i> Team Directory</a>
+        <a href="/reports"><i class="bi bi-file-earmark-bar-graph-fill"></i> Reports</a>
+        <a href="/timesheets"><i class="bi bi-calendar-check-fill"></i> Timesheets</a> {% endif %} {% if session.get('role') in ['admin', 'manager'] %}
+        <div class="mt-4 mb-2 px-3 text-uppercase small fw-bold" style="color: #00d4aa; letter-spacing: 1px;">Management</div>
+        <a href="/projects"><i class="bi bi-folder-fill"></i> Projects</a> {% endif %} {% if session.get('role') == 'admin' %}
+        <a href="/categories"><i class="bi bi-tags-fill"></i> Categories</a>
+        <a href="/settings"><i class="bi bi-gear-fill"></i> System Settings</a> {% endif %}
+
+        <div style="position: absolute; bottom: 30px; width: 100%; padding: 0 25px;">
+            <a href="/logout" class="text-danger" style="padding: 10px 15px; border-radius: 10px; background: rgba(255,107,107,0.1); display: flex; justify-content: center; text-decoration: none; transition: 0.3s;">
+                <i class="bi bi-box-arrow-left me-2"></i> Secure Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="d-flex d-md-none justify-content-between align-items-center mb-4 p-3 shadow" style="background-color: #16181f; border-radius: 16px;">
+            <div class="mobile-logo" style="font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 900; color: var(--primary); letter-spacing: -1px; margin: 0; padding-left: 10px;">DeskTime</div>
+            <button class="btn border-0 p-1" id="openSidebar" style="color: #ffffff; background: transparent;"><i class="bi bi-list" style="font-size: 32px;"></i></button>
+        </div>
+
+        <div class="mb-4 d-flex justify-content-between align-items-md-center align-items-start mobile-header-stack">
+            <div class="w-100">
+                <span class="section-tag d-block mb-1 text-muted fw-bold small" style="color: #00d4aa !important;"><i class="bi bi-diagram-3-fill me-1"></i> Drill-Down Matrix</span>
+                <h1 style="font-family: 'Playfair Display', serif; font-weight: 900;" class="mb-0">Organizational Matrix</h1>
+                <p class="text-muted mt-2">A completely re-imagined hierarchical view of your workforce. Click on any Manager or HR card to explore their team members.</p>
+            </div>
+
+            {% if session.get('role') == 'admin' %}
+            <form action="/clear_all_logs" method="POST" onsubmit="return confirm('Are you sure you want to clear all history?');" class="mt-2 mt-md-0 w-100 text-md-end">
+                <button type="submit" class="btn btn-outline-danger rounded-pill px-4 border-opacity-50">Clear History</button>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="dashboard-card p-4 shadow-sm rounded">
+            <div class="org-tree-wrapper top-level">
+
+                {% macro render_tree_node(u, depth) %} {% set children = users | selectattr('reports_to', 'equalto', u.name) | list %} {% set has_children = children | length > 0 %}
+
+                <div class="org-node">
+                    <div class="org-card" onclick="toggleNode(this)">
+
+                        <div class="user-info">
+                            <div class="employee-avatar">{{ u.name[0] | upper }}</div>
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="fw-bold fs-5 text-white">{{ u.name }}</span>
+                                    <span class="role-badge
+                                            {% if u.role == 'hr' %} bg-info text-dark
+                                            {% elif u.role == 'manager' %} bg-warning text-dark
+                                            {% else %} bg-secondary text-light opacity-75 {% endif %}">
+                                            {{ u.role }}
+                                        </span>
+                                </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    {% if u.is_online %}
+                                    <span class="small fw-bold" style="color: #00d4aa;"><span class="pulse-dot"></span>Online</span>
+                                    {% else %}
+                                    <span class="small fw-bold text-muted"><i class="bi bi-circle-fill me-1" style="font-size: 6px;"></i>Offline ({{ u.last_seen if u.last_seen else 'N/A' }})</span> {% endif %} {% if depth > 0 %}
+                                    <span class="small text-muted fw-bold" style="font-size: 0.7rem; border-left: 1px solid rgba(255,255,255,0.1); padding-left: 10px;">
+                                                Boss: <span class="text-white opacity-75">{{ u.reports_to }}</span>
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stats-group">
+                            <div class="data-chip" title="Work Duration">
+                                <i class="bi bi-clock-history"></i>
+                                <span>{{ u.time }}</span>
+                            </div>
+
+                            <div class="data-chip" title="Efficiency Score">
+                                <i class="bi bi-lightning-charge-fill"></i>
+                                <div class="d-flex flex-column gap-1">
+                                    <span>{{ u.productivity }}%</span>
+                                    <div class="progress-mini">
+                                        <div class="progress-bar-premium" style="width: {{ u.productivity }}%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="data-chip" title="Avg Activity">
+                                <i class="bi bi-activity"></i>
+                                <div class="d-flex flex-column gap-1">
+                                    <span>{{ u.avg_activity }}%</span>
+                                    <div class="progress-mini">
+                                        <div class="progress-bar-premium" style="background: linear-gradient(90deg, #3b82f6, #8b5cf6); width: {{ u.avg_activity }}%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="action-group" onclick="event.stopPropagation()">
+                            {% if session.get('role') == 'admin' %}
+                            <div class="form-check form-switch mb-0 me-2 border-end border-light border-opacity-10 pe-3" title="Enable Screenshots">
+                                <input class="form-check-input" type="checkbox" onchange="toggleUserSS('{{ u.name }}', this.checked)" {% if u.ss_enabled %}checked{% endif %}>
+                            </div>
+                            {% endif %}
+
+                            <a href="/employee/{{ u.name }}" class="btn-insights">Insights <i class="bi bi-arrow-up-right"></i></a> {% if session.get('role') == 'admin' %}
+                            <form action="{{ url_for('delete_employee', user_id=u.name) }}" method="POST" onsubmit="return confirm('Delete this employee data permanently?');" class="mb-0">
+                                <button type="submit" class="btn-remove" title="Remove"><i class="bi bi-trash3-fill"></i></button>
+                            </form>
+                            {% endif %} {% if has_children %}
+                            <i class="bi bi-chevron-down drill-icon"></i> {% endif %}
+                        </div>
+                    </div>
+
+                    {% if has_children %}
+                    <div class="org-children">
+                        {% for child in children %} {{ render_tree_node(child, depth + 1) }} {% endfor %}
+                    </div>
+                    {% endif %}
+
+                </div>
+                {% endmacro %} {% if users %} {% set top_level = users | selectattr('reports_to', 'equalto', session.get('user_id')) | list %} {% if top_level %} {% for u in top_level %} {{ render_tree_node(u, 0) }} {% endfor %} {% else %} {% set admin_roots = users
+                | selectattr('reports_to', 'equalto', 'admin') | list %} {% if admin_roots %} {% for u in admin_roots %} {{ render_tree_node(u, 0) }} {% endfor %} {% else %} {% for u in users %} {{ render_tree_node(u, 0) }} {% endfor %} {% endif %} {%
+                endif %} {% else %}
+                <div class="text-center py-5 text-muted">
+                    <div style="width: 80px; height: 8px; background: rgba(0,212,170,0.5); border-radius: 10px; margin: 0 auto 20px; box-shadow: 0 0 15px rgba(0,212,170,0.5);"></div>
+                    <h4 class="text-white fw-bold">Matrix Empty</h4>
+                    <p>No active personnel found in your hierarchical branch.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const openBtn = document.getElementById('openSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        function toggleMenu() {
+            sidebar.classList.toggle('show');
+            overlay.classList.toggle('show');
+        }
+        if (openBtn) openBtn.addEventListener('click', toggleMenu);
+        if (overlay) overlay.addEventListener('click', toggleMenu);
+
+        // 🚨 DRILL-DOWN TOGGLE (MERGED FROM ORIGINAL — whole card is now clickable) 🚨
+        function toggleNode(card) {
+            const children = card.nextElementSibling;
+            if (!children || !children.classList.contains('org-children')) return;
+            card.classList.toggle('expanded-card');
+            children.classList.toggle('show-children');
+        }
+
+        // Settings Toggles
+        function toggleUserSS(username, isEnabled) {
+            fetch(`/api/toggle_screenshots/${username}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        enabled: isEnabled
+                    })
+                }).then(res => {
+                    if (!res.ok) alert("Failed to update settings for " + username);
+                })
+                .catch(err => console.error("Error toggling screenshot: ", err));
+        }
+
+        // Force Dark Theme Concept
+        localStorage.setItem('desktime_theme', 'dark');
+        document.body.classList.add('dark-mode');
+    </script>
+</body>
+
+</html>
